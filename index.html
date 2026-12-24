@@ -187,6 +187,12 @@ button{backdrop-filter:none}
 #pzFull{position:absolute;z-index:100;opacity:0;border-radius:6px;transition:opacity 1.3s ease .35s,transform 1.4s cubic-bezier(.25,.8,.25,1),box-shadow 1.4s}
 #pzFull.show{opacity:1;box-shadow:0 0 40px #ff9ec4aa}
 #puz:not([hidden])~#rain{display:none}
+#puz .bar{gap:5px}
+#puz .bar button{padding:9px 11px;border-radius:14px}
+#pzInfo{font-size:12px;min-width:0}
+#pzBoard{background:#ffffff0d}
+#pzSample{position:absolute;border-radius:10px;border:2px solid #ffd9e8;box-shadow:0 6px 18px #000a}
+#pzSample.big{left:10px!important;width:calc(100% - 20px)!important;max-height:calc(100% - 28px);object-fit:contain;z-index:200;background:#140c28}
 </style>
 </head>
 <body>
@@ -220,7 +226,7 @@ button{backdrop-filter:none}
 </div>
 <div id="sheet" hidden><button id="sheetX">Закрыть</button><h3 id="sheetTitle"></h3><div id="sheetTools" class="bar"><button id="addSong" class="red">+ Треки</button><button id="rep"></button></div><div id="sheetBody"></div></div>
 <input type="file" id="songs" accept="audio/*" multiple hidden>
-<div id="puz" hidden><div class="bar"><button id="pz3">9</button><button id="pz4">16</button><button id="pz5">25</button><span id="pzInfo"></span><button id="pzX">✕</button></div><div id="pzArea"></div></div>
+<div id="puz" hidden><div class="bar"><button id="pz3">9</button><button id="pz4">16</button><button id="pz5">25</button><button id="pz6">36</button><button id="pz7">49</button><span id="pzInfo"></span><button id="pzX">✕</button></div><div id="pzArea"></div></div>
 <div id="rain"></div>
 <div id="msg"></div>
 <div id="show" hidden><div id="frame"></div><button id="x" aria-label="Закрыть">✕</button><div id="ctl"><button id="spd"></button><button id="fx"></button><button id="stop">Закрыть</button></div></div>
@@ -759,11 +765,14 @@ let pzPin,pzN=3,pzClock;
 async function puzzle(p=pzPin){
   pzPin=p;clearInterval(pzClock);$('puz').hidden=false;
   const area=$('pzArea');area.replaceChildren();
-  const img=await createImageBitmap(p.blob),k=Math.min((area.clientWidth-30)/img.width,area.clientHeight*.55/img.height);
-  const W=img.width*k,H=img.height*k,ox=(area.clientWidth-W)/2,oy=14,n=pzN,w=W/n,h=H/n,tab=Math.min(w,h)*.22,m=tab*1.15,q=2;
+  const img=await createImageBitmap(p.blob),k=Math.min(area.clientWidth*.66/img.width,area.clientHeight*.55/img.height);
+  const W=img.width*k,H=img.height*k,ox=10,oy=14,n=pzN,w=W/n,h=H/n,tab=Math.min(w,h)*.22,m=tab*1.15,q=2;
   const board=document.createElement('canvas');board.id='pzBoard';board.width=W*q;board.height=H*q;
   board.style.cssText=`left:${ox}px;top:${oy}px;width:${W}px;height:${H}px`;
-  const bg=board.getContext('2d');bg.globalAlpha=.18;bg.drawImage(img,0,0,W*q,H*q);area.append(board);
+  area.append(board);
+  const sample=new Image();sample.id='pzSample';sample.src=url(p);sample.alt='Образец';
+  sample.style.cssText=`left:${ox+W+10}px;top:${oy}px;width:${area.clientWidth-W-30}px`;
+  sample.onclick=()=>sample.classList.toggle('big');area.append(sample);
   const rnd=()=>Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<.5?1:-1)),HE=rnd(),VE=rnd();
   let done=0,z=5,t0=Date.now();
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){
@@ -799,7 +808,7 @@ async function puzzle(p=pzPin){
   // швы срастаются, потом картинка приближается
   function finish(){
     const pieces=[...area.querySelectorAll('.piece')];
-    area.append(full);
+    area.append(full);sample.remove();
     pieces.forEach(e=>e.classList.add('merge'));
     requestAnimationFrame(()=>requestAnimationFrame(()=>full.classList.add('show')));
     setTimeout(()=>{
@@ -811,7 +820,7 @@ async function puzzle(p=pzPin){
   img.close();
   pzClock=setInterval(()=>$('pzInfo').textContent=`${done}/${n*n} · ${Math.round((Date.now()-t0)/1000)} с`,500);
 }
-for(const n of [3,4,5])$('pz'+n).onclick=()=>{pzN=n;puzzle()};
+for(const n of [3,4,5,6,7])$('pz'+n).onclick=()=>{pzN=n;puzzle()};
 $('puzBtn').onclick=()=>{const l=pins.filter(p=>!p.collage);if(!l.length)return toast('Сначала добавь фото');puzzle(l[Math.random()*l.length|0])};
 $('vPuz').onclick=()=>puzzle(cur);
 $('pzX').onclick=()=>{clearInterval(pzClock);$('puz').hidden=true};
